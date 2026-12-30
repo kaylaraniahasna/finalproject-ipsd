@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Streamlit credentials - all project folders
+.streamlit/secrets.toml
+__pycache__/
+.env
+.ipynb_checkpoints

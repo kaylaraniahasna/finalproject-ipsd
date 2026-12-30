@@ -1,87 +1,25 @@
-
--- =====================================================
--- FINAL PROJECT IPSD
--- EARTHQUAKE ANALYTICS DATABASE SCHEMA
--- Database: PostgreSQL / Supabase
--- =====================================================
-
--- 1. FACT TABLE
 CREATE TABLE IF NOT EXISTS earthquake_fact (
-    id TEXT PRIMARY KEY,
-    event_time TIMESTAMPTZ,
-    magnitude DOUBLE PRECISION,
-    depth DOUBLE PRECISION,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    place TEXT,
-    tsunami BOOLEAN DEFAULT FALSE
+  id TEXT PRIMARY KEY, event_time TIMESTAMPTZ NOT NULL, magnitude DOUBLE PRECISION,
+  depth DOUBLE PRECISION, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION,
+  place TEXT, location_region TEXT, magnitude_category TEXT, depth_category TEXT,
+  event_date_utc DATE, event_hour_utc INTEGER, day_of_week TEXT,
+  tsunami BOOLEAN, alert TEXT, event_type TEXT, significance INTEGER
 );
-
--- 2. QUARANTINE TABLE
 CREATE TABLE IF NOT EXISTS earthquake_quarantine (
-    id TEXT PRIMARY KEY,
-    reject_reason TEXT,
-    event_time TIMESTAMPTZ,
-    magnitude DOUBLE PRECISION,
-    depth DOUBLE PRECISION,
-    latitude DOUBLE PRECISION,
-    longitude DOUBLE PRECISION,
-    place TEXT
+  id TEXT PRIMARY KEY, reject_reason TEXT, event_time TIMESTAMPTZ, magnitude DOUBLE PRECISION,
+  depth DOUBLE PRECISION, latitude DOUBLE PRECISION, longitude DOUBLE PRECISION, place TEXT
 );
-
--- 3. SUMMARY MAGNITUDE
-CREATE TABLE IF NOT EXISTS summary_magnitude (
-    magnitude_category TEXT PRIMARY KEY,
-    total_events BIGINT DEFAULT 0
-);
-
--- 4. SUMMARY DEPTH
-CREATE TABLE IF NOT EXISTS summary_depth (
-    depth_category TEXT PRIMARY KEY,
-    total_events BIGINT DEFAULT 0
-);
-
--- 5. SUMMARY DAILY
-CREATE TABLE IF NOT EXISTS summary_daily (
-    event_date DATE PRIMARY KEY,
-    total_events BIGINT DEFAULT 0
-);
-
--- 6. SUMMARY REGION
-CREATE TABLE IF NOT EXISTS summary_region (
-    country TEXT PRIMARY KEY,
-    location_region TEXT,
-    total_events BIGINT DEFAULT 0
-);
-
--- 7. PIPELINE AUDIT
+CREATE TABLE IF NOT EXISTS summary_magnitude (magnitude_category TEXT PRIMARY KEY, total_events BIGINT);
+CREATE TABLE IF NOT EXISTS summary_depth (depth_category TEXT PRIMARY KEY, total_events BIGINT);
+CREATE TABLE IF NOT EXISTS summary_daily (event_date_utc DATE PRIMARY KEY, total_events BIGINT);
+CREATE TABLE IF NOT EXISTS summary_hourly_utc (event_hour_utc INTEGER PRIMARY KEY, total_events BIGINT);
+CREATE TABLE IF NOT EXISTS summary_region (location_region TEXT PRIMARY KEY, total_events BIGINT);
 CREATE TABLE IF NOT EXISTS pipeline_audit (
-    audit_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    pipeline_name TEXT,
-    execution_time TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    total_records BIGINT DEFAULT 0,
-    valid_records BIGINT DEFAULT 0,
-    quarantine_records BIGINT DEFAULT 0,
-    status TEXT,
-    error_message TEXT
+  run_id TEXT PRIMARY KEY, window_start_utc TIMESTAMPTZ, window_end_utc TIMESTAMPTZ,
+  raw_count BIGINT, clean_count BIGINT, rejected_count BIGINT,
+  execution_duration_sec DOUBLE PRECISION, status TEXT
 );
-
--- =====================================================
--- INDEXES
--- =====================================================
-
-CREATE INDEX IF NOT EXISTS idx_earthquake_event_time
-ON earthquake_fact(event_time);
-
-CREATE INDEX IF NOT EXISTS idx_earthquake_magnitude
-ON earthquake_fact(magnitude);
-
-CREATE INDEX IF NOT EXISTS idx_earthquake_depth
-ON earthquake_fact(depth);
-
-CREATE INDEX IF NOT EXISTS idx_earthquake_place
-ON earthquake_fact(place);
-
--- =====================================================
--- END OF DATABASE SCHEMA
--- =====================================================
+CREATE INDEX IF NOT EXISTS idx_fact_time ON earthquake_fact(event_time);
+CREATE INDEX IF NOT EXISTS idx_fact_region ON earthquake_fact(location_region);
+CREATE INDEX IF NOT EXISTS idx_fact_mag ON earthquake_fact(magnitude);
+CREATE INDEX IF NOT EXISTS idx_fact_depth ON earthquake_fact(depth);

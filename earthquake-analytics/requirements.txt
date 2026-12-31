@@ -1,4 +1,5 @@
 streamlit
 pandas
 psycopg2-binary
-plotly
+sqlalchemy
+plotly>=5.24.0

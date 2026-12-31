@@ -1,9 +1,10 @@
 
 import streamlit as st
 import pandas as pd
-import psycopg2
 import plotly.express as px
 from datetime import time
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import URL
 
 # ==================================================
 # 1. KONFIGURASI HALAMAN
@@ -26,16 +27,30 @@ st.caption(
 # ==================================================
 
 @st.cache_resource
-def get_connection():
-    return psycopg2.connect(
-        host=st.secrets["database"]["host"],
-        port=st.secrets["database"]["port"],
-        dbname=st.secrets["database"]["dbname"],
-        user=st.secrets["database"]["user"],
-        password=st.secrets["database"]["password"],
-        sslmode="require",
-        connect_timeout=15
+def get_engine():
+
+    db = st.secrets["database"]
+
+    connection_url = URL.create(
+        drivername="postgresql+psycopg2",
+        username=db["user"],
+        password=db["password"],
+        host=db["host"],
+        port=int(db["port"]),
+        database=db["dbname"]
     )
+
+    engine = create_engine(
+        connection_url,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        connect_args={
+            "sslmode": "require",
+            "connect_timeout": 15
+        }
+    )
+
+    return engine
 
 
 # ==================================================
@@ -45,78 +60,90 @@ def get_connection():
 @st.cache_data(ttl=60)
 def load_data():
 
-    conn = get_connection()
+    engine = get_engine()
 
-    try:
-        earthquake = pd.read_sql_query(
-            """
+    queries = {
+        "earthquake": """
             SELECT *
             FROM earthquake_fact
             ORDER BY event_time DESC
-            """,
-            conn
-        )
+        """,
 
-        magnitude = pd.read_sql_query(
-            "SELECT * FROM summary_magnitude",
-            conn
-        )
+        "magnitude": """
+            SELECT * FROM summary_magnitude
+        """,
 
-        depth = pd.read_sql_query(
-            "SELECT * FROM summary_depth",
-            conn
-        )
+        "depth": """
+            SELECT * FROM summary_depth
+        """,
 
-        daily = pd.read_sql_query(
-            """
+        "daily": """
             SELECT *
             FROM summary_daily
             ORDER BY event_date_utc
-            """,
-            conn
-        )
+        """,
 
-        region = pd.read_sql_query(
-            """
+        "region": """
             SELECT *
             FROM summary_region
             ORDER BY total_events DESC
-            """,
-            conn
-        )
+        """,
 
-        audit = pd.read_sql_query(
-            """
+        "audit": """
             SELECT *
             FROM pipeline_audit
             ORDER BY window_start_utc DESC
-            """,
-            conn
+        """,
+
+        "total": """
+            SELECT COUNT(*) AS total
+            FROM earthquake_fact
+        """
+    }
+
+    with engine.connect() as conn:
+
+        earthquake = pd.read_sql_query(
+            text(queries["earthquake"]), conn
+        )
+
+        magnitude = pd.read_sql_query(
+            text(queries["magnitude"]), conn
+        )
+
+        depth = pd.read_sql_query(
+            text(queries["depth"]), conn
+        )
+
+        daily = pd.read_sql_query(
+            text(queries["daily"]), conn
+        )
+
+        region = pd.read_sql_query(
+            text(queries["region"]), conn
+        )
+
+        audit = pd.read_sql_query(
+            text(queries["audit"]), conn
         )
 
         total_database = pd.read_sql_query(
-            """
-            SELECT COUNT(*) AS total
-            FROM earthquake_fact
-            """,
-            conn
+            text(queries["total"]), conn
         ).iloc[0]["total"]
 
-        return (
-            earthquake,
-            magnitude,
-            depth,
-            daily,
-            region,
-            audit,
-            total_database
-        )
-
-    finally:
-        conn.close()
+    return (
+        earthquake,
+        magnitude,
+        depth,
+        daily,
+        region,
+        audit,
+        total_database
+    )
 
 
 try:
+
     (
         earthquake,
         magnitude,
@@ -127,11 +154,16 @@ try:
         total_database
     ) = load_data()
 
-except Exception:
+except Exception as e:
+
     st.error(
         "Koneksi ke Supabase gagal. "
         "Periksa konfigurasi Secrets dan database."
     )
+
+    with st.expander("Detail error"):
+        st.exception(e)
+
     st.stop()
 
 
@@ -195,7 +227,9 @@ def is_tsunami(value):
 
 st.sidebar.header("🎛️ Filter Dashboard")
 
-st.sidebar.caption("Gunakan filter untuk menganalisis data gempa.")
+st.sidebar.caption(
+    "Gunakan filter untuk menganalisis data gempa."
+)
 
 # FILTER TANGGAL UTC
 
@@ -264,11 +298,14 @@ if countries:
         default=countries
     )
 
-    filtered = filtered[
-        filtered["country"].astype(str).isin(
-            selected_countries
-        )
-    ].copy()
+    if selected_countries:
+        filtered = filtered[
+            filtered["country"].astype(str).isin(
+                selected_countries
+            )
+        ].copy()
+    else:
+        filtered = filtered.iloc[0:0]
 
 
 # FILTER WILAYAH
@@ -285,11 +322,14 @@ if regions:
         default=regions
     )
 
-    filtered = filtered[
-        filtered["location_region"].astype(str).isin(
-            selected_regions
-        )
-    ].copy()
+    if selected_regions:
+        filtered = filtered[
+            filtered["location_region"].astype(str).isin(
+                selected_regions
+            )
+        ].copy()
+    else:
+        filtered = filtered.iloc[0:0]
 
 
 # FILTER MAGNITUDO NUMERIK
@@ -335,11 +375,14 @@ if mag_categories:
         default=mag_categories
     )
 
-    filtered = filtered[
-        filtered["magnitude_category"].astype(str).isin(
-            selected_mag
-        )
-    ].copy()
+    if selected_mag:
+        filtered = filtered[
+            filtered["magnitude_category"].astype(str).isin(
+                selected_mag
+            )
+        ].copy()
+    else:
+        filtered = filtered.iloc[0:0]
 
 
 # FILTER KEDALAMAN NUMERIK
@@ -385,11 +428,14 @@ if depth_categories:
         default=depth_categories
     )
 
-    filtered = filtered[
-        filtered["depth_category"].astype(str).isin(
-            selected_depth
-        )
-    ].copy()
+    if selected_depth:
+        filtered = filtered[
+            filtered["depth_category"].astype(str).isin(
+                selected_depth
+            )
+        ].copy()
+    else:
+        filtered = filtered.iloc[0:0]
 
 
 # ==================================================
@@ -408,9 +454,7 @@ if "tsunami" in filtered.columns:
         default=["Tsunami", "Bukan Tsunami"]
     )
 
-    tsunami_mask = filtered["tsunami"].apply(
-        is_tsunami
-    )
+    tsunami_mask = filtered["tsunami"].apply(is_tsunami)
 
     selected_mask = pd.Series(
         False,
@@ -443,11 +487,14 @@ if "alert" in filtered.columns:
             default=alert_options
         )
 
-        filtered = filtered[
-            filtered["alert"].astype(str).isin(
-                selected_alert
-            )
-        ].copy()
+        if selected_alert:
+            filtered = filtered[
+                filtered["alert"].astype(str).isin(
+                    selected_alert
+                )
+            ].copy()
+        else:
+            filtered = filtered.iloc[0:0]
 
 
 # EVENT TYPE
@@ -467,11 +514,14 @@ if "event_type" in filtered.columns:
             default=event_options
         )
 
-        filtered = filtered[
-            filtered["event_type"].astype(str).isin(
-                selected_event
-            )
-        ].copy()
+        if selected_event:
+            filtered = filtered[
+                filtered["event_type"].astype(str).isin(
+                    selected_event
+                )
+            ].copy()
+        else:
+            filtered = filtered.iloc[0:0]
 
 
 # ==================================================
@@ -559,7 +609,7 @@ else:
 
 st.subheader("🌊 Distribusi Kedalaman Gempa")
 
-if not filtered.empty:
+if not filtered.empty and "depth_category" in filtered.columns:
 
     depth_chart = (
         filtered["depth_category"]

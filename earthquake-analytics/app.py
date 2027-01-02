@@ -17,160 +17,292 @@ st.set_page_config(
 )
 
 # ==================================================
-# 1B. MODERN RESPONSIVE UI STYLING (UI ONLY)
+# 1B. REFINED OBSERVATORY UI STYLING (UI ONLY)
 # ==================================================
 
 st.markdown(
     """
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+        :root {
+            --bg-canvas: #090d16;
+            --bg-surface: #0f1623;
+            --bg-surface-elevated: #141d2e;
+            --border-subtle: rgba(148, 163, 184, 0.14);
+            --border-accent: rgba(251, 146, 60, 0.36);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-amber: #fb923c;
+            --accent-crimson: #f43f5e;
+            --accent-sky: #38bdf8;
+            --accent-emerald: #34d399;
+        }
+
+        html, body, [class*="css"] {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        .stApp {
+            background:
+                radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
+                radial-gradient(circle at 88% 8%, rgba(251, 146, 60, 0.08), transparent 38%),
+                var(--bg-canvas);
+        }
+
         .block-container {
-            padding-top: 1.5rem;
-            padding-bottom: 2.5rem;
+            padding-top: 1.4rem;
+            padding-bottom: 2.6rem;
             max-width: 1440px;
         }
 
+        /* Sidebar */
         [data-testid="stSidebar"] {
-            border-right: 1px solid rgba(148, 163, 184, 0.14);
+            background: linear-gradient(180deg, #0c121d 0%, #090d16 100%);
+            border-right: 1px solid var(--border-subtle);
         }
 
         [data-testid="stSidebar"] .block-container {
-            padding-top: 1.25rem;
+            padding-top: 1.2rem;
         }
 
+        [data-testid="stSidebar"] h2,
+        [data-testid="stSidebar"] h3 {
+            font-size: 0.86rem !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #cbd5e1 !important;
+            margin-top: 0.9rem !important;
+            margin-bottom: 0.45rem !important;
+        }
+
+        [data-testid="stSidebar"] [data-baseweb="tag"] {
+            background-color: rgba(251, 146, 60, 0.14) !important;
+            border: 1px solid rgba(251, 146, 60, 0.32) !important;
+            color: #fed7aa !important;
+            border-radius: 999px !important;
+        }
+
+        /* Hero Header */
         .hero-card {
-            background: linear-gradient(135deg, rgba(17, 24, 39, 0.96) 0%, rgba(30, 41, 59, 0.72) 100%);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            border-radius: 16px;
-            padding: 1.35rem 1.6rem;
-            margin-bottom: 1.25rem;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            position: relative;
+            background: linear-gradient(135deg, rgba(15, 22, 35, 0.96) 0%, rgba(20, 29, 46, 0.88) 60%, rgba(30, 27, 46, 0.82) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 1.5rem 1.75rem;
+            margin-bottom: 1.35rem;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+            overflow: hidden;
+        }
+
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            top: -80px;
+            right: -60px;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(251, 146, 60, 0.16) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            margin-bottom: 0.75rem;
         }
 
         .hero-badge {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            font-size: 0.75rem;
+            gap: 0.45rem;
+            font-size: 0.72rem;
             font-weight: 600;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #fb923c;
-            background: rgba(249, 115, 22, 0.14);
-            border: 1px solid rgba(249, 115, 22, 0.3);
-            padding: 0.25rem 0.65rem;
+            color: #fdba74;
+            background: rgba(251, 146, 60, 0.12);
+            border: 1px solid rgba(251, 146, 60, 0.28);
+            padding: 0.28rem 0.72rem;
             border-radius: 999px;
-            margin-bottom: 0.65rem;
+        }
+
+        .hero-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #34d399;
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+        }
+
+        .hero-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            background: rgba(9, 13, 22, 0.55);
+            border: 1px solid var(--border-subtle);
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
         }
 
         .hero-title {
-            font-size: clamp(1.45rem, 2.5vw, 2.15rem);
+            font-size: clamp(1.5rem, 2.6vw, 2.2rem);
             font-weight: 700;
-            line-height: 1.2;
-            color: #f8fafc;
-            margin: 0 0 0.35rem 0;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+            color: var(--text-primary);
+            margin: 0 0 0.4rem 0;
         }
 
         .hero-subtitle {
-            font-size: 0.95rem;
-            color: #94a3b8;
+            font-size: 0.94rem;
+            color: var(--text-secondary);
             margin: 0;
+            max-width: 68ch;
         }
 
+        /* Section Header */
         .section-header {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            font-size: 1.12rem;
-            font-weight: 650;
-            color: #f1f5f9;
-            margin: 0.5rem 0 0.85rem 0;
+            gap: 0.55rem;
+            font-size: 1.02rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+            margin: 0.4rem 0 0.85rem 0;
         }
 
+        .section-header::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(148, 163, 184, 0.22), transparent);
+            margin-left: 0.4rem;
+        }
+
+        /* KPI Grid */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 0.85rem;
-            margin-bottom: 1.25rem;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1.35rem;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 1280px) {
             .kpi-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
         }
 
         @media (max-width: 640px) {
             .kpi-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
             .hero-card {
-                padding: 1.05rem 1.1rem;
+                padding: 1.1rem 1.15rem;
+                border-radius: 16px;
             }
         }
 
         .kpi-card {
-            background: rgba(17, 24, 39, 0.88);
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 14px;
-            padding: 1rem 1.15rem;
-            transition: transform 0.15s ease, border-color 0.15s ease;
+            position: relative;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 1rem 1.05rem;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
 
         .kpi-card:hover {
             transform: translateY(-2px);
-            border-color: rgba(249, 115, 22, 0.45);
+            border-color: var(--border-accent);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 16px;
+            right: 16px;
+            height: 2px;
+            border-radius: 0 0 999px 999px;
+            background: rgba(148, 163, 184, 0.35);
+        }
+
+        .kpi-card.accent-info::before {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+        }
+
+        .kpi-card.accent-warn::before {
+            background: linear-gradient(90deg, #fb923c, #fbbf24);
+        }
+
+        .kpi-card.accent-alert::before {
+            background: linear-gradient(90deg, #f43f5e, #fb923c);
         }
 
         .kpi-label {
-            font-size: 0.8rem;
+            font-size: 0.74rem;
             font-weight: 500;
-            color: #94a3b8;
-            margin-bottom: 0.4rem;
+            letter-spacing: 0.02em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
         }
 
         .kpi-value {
-            font-size: clamp(1.35rem, 2vw, 1.8rem);
-            font-weight: 700;
-            color: #f8fafc;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.25rem, 1.75vw, 1.65rem);
+            font-weight: 600;
+            color: var(--text-primary);
             line-height: 1.15;
             font-variant-numeric: tabular-nums;
         }
 
-        .kpi-card.accent-alert {
-            border-left: 3px solid #ef4444;
-        }
-
-        .kpi-card.accent-warn {
-            border-left: 3px solid #f97316;
-        }
-
-        .kpi-card.accent-info {
-            border-left: 3px solid #38bdf8;
-        }
-
+        /* Charts & Tables */
         [data-testid="stPlotlyChart"] > div {
-            border: 1px solid rgba(148, 163, 184, 0.14);
-            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
             overflow: hidden;
-            background: rgba(17, 24, 39, 0.65);
-            padding: 0.25rem;
+            background: var(--bg-surface);
+            padding: 0.3rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
         }
 
         [data-testid="stDataFrame"] {
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
             overflow: hidden;
+            background: var(--bg-surface);
+        }
+
+        [data-testid="stExpander"] {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            margin-bottom: 0.65rem;
+        }
+
+        hr {
+            border-color: var(--border-subtle) !important;
+            margin: 1.25rem 0 !important;
         }
 
         .footer-box {
-            margin-top: 1.5rem;
-            padding: 0.9rem 1.1rem;
-            border-radius: 12px;
-            background: rgba(17, 24, 39, 0.6);
-            border: 1px solid rgba(148, 163, 184, 0.12);
-            color: #94a3b8;
-            font-size: 0.84rem;
+            margin-top: 1.8rem;
+            padding: 0.95rem 1.2rem;
+            border-radius: 14px;
+            background: rgba(15, 22, 35, 0.72);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.82rem;
             text-align: center;
+            letter-spacing: 0.01em;
         }
     </style>
     """,
@@ -183,28 +315,36 @@ def style_plotly_chart(fig, height=None, show_legend=None):
         "template": "plotly_dark",
         "paper_bgcolor": "rgba(0, 0, 0, 0)",
         "plot_bgcolor": "rgba(0, 0, 0, 0)",
-        "font": {"color": "#e2e8f0", "family": "Inter, system-ui, sans-serif"},
+        "font": {"color": "#e2e8f0", "family": "Inter, system-ui, sans-serif", "size": 12},
         "title": {
-            "font": {"size": 15, "color": "#f8fafc"},
+            "font": {"size": 14, "color": "#f8fafc"},
             "x": 0.02,
             "xanchor": "left"
         },
-        "margin": {"l": 44, "r": 24, "t": 52, "b": 44},
+        "margin": {"l": 46, "r": 22, "t": 52, "b": 44},
+        "hoverlabel": {
+            "bgcolor": "#0f1623",
+            "bordercolor": "rgba(251, 146, 60, 0.45)",
+            "font": {"color": "#f8fafc", "family": "Inter, sans-serif"}
+        },
     }
     if height is not None:
         layout_kwargs["height"] = height
     if show_legend is not None:
         layout_kwargs["showlegend"] = show_legend
     fig.update_layout(**layout_kwargs)
-    fig.update_xaxes(gridcolor="rgba(148, 163, 184, 0.12)", zeroline=False)
-    fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.12)", zeroline=False)
+    fig.update_xaxes(gridcolor="rgba(148, 163, 184, 0.10)", zeroline=False)
+    fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.10)", zeroline=False)
     return fig
 
 
 st.markdown(
     """
     <div class="hero-card">
-        <div class="hero-badge">USGS Real-Time Telemetry</div>
+        <div class="hero-top">
+            <div class="hero-badge"><span class="hero-dot"></span>USGS Telemetry</div>
+            <div class="hero-meta">Supabase Warehouse · UTC</div>
+        </div>
         <h1 class="hero-title">🌍 Global Earthquake Monitoring Dashboard</h1>
         <p class="hero-subtitle">
             Analisis dan Monitoring Data Gempa Bumi Global Menggunakan USGS API
@@ -774,8 +914,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.divider()
-
 
 # ==================================================
 # 8 & 9. DISTRIBUSI MAGNITUDO & KEDALAMAN
@@ -800,7 +938,7 @@ with dist_col1:
                 "magnitude": "Magnitudo",
                 "count": "Jumlah Gempa"
             },
-            color_discrete_sequence=["#f97316"]
+            color_discrete_sequence=["#fb923c"]
         )
         style_plotly_chart(fig_magnitude, height=360)
 
@@ -836,9 +974,9 @@ with dist_col2:
             names="Kategori",
             values="Jumlah",
             title="Kategori Kedalaman Gempa",
-            hole=0.45,
+            hole=0.52,
             color_discrete_sequence=[
-                "#38bdf8", "#f97316", "#ef4444", "#a855f7", "#22c55e"
+                "#38bdf8", "#fb923c", "#f43f5e", "#818cf8", "#34d399"
             ]
         )
         style_plotly_chart(fig_depth, height=360)
@@ -876,13 +1014,17 @@ with trend_col1:
             "total_events"
         ]
 
-        fig_daily = px.line(
+        fig_daily = px.area(
             daily_chart,
             x="tanggal",
             y="total_events",
             markers=True,
             title="Jumlah Gempa per Hari",
             color_discrete_sequence=["#38bdf8"]
+        )
+        fig_daily.update_traces(
+            fillcolor="rgba(56, 189, 248, 0.14)",
+            line={"width": 2.4}
         )
         style_plotly_chart(fig_daily, height=350)
 
@@ -921,7 +1063,7 @@ with trend_col2:
                 "jam_utc": "Jam UTC",
                 "total_events": "Jumlah Gempa"
             },
-            color_discrete_sequence=["#fb923c"]
+            color_discrete_sequence=["#f59e0b"]
         )
         style_plotly_chart(fig_hourly, height=350)
 
@@ -962,9 +1104,11 @@ if not filtered.empty:
             "location_region": "Wilayah",
             "total_events": "Jumlah Gempa"
         },
-        color_discrete_sequence=["#ef4444"]
+        color="total_events",
+        color_continuous_scale=["#fb923c", "#f43f5e"]
     )
-    style_plotly_chart(fig_region, height=380)
+    style_plotly_chart(fig_region, height=380, show_legend=False)
+    fig_region.update_coloraxes(showscale=False)
 
     st.plotly_chart(
         fig_region,
@@ -1002,12 +1146,12 @@ if not map_data.empty:
         },
         zoom=1,
         height=550,
-        color_continuous_scale="Reds",
+        color_continuous_scale="YlOrRd",
         title="Peta Episentrum Gempa Bumi"
     )
 
     fig_map.update_layout(
-        map_style="open-street-map",
+        map_style="carto-darkmatter",
         paper_bgcolor="rgba(0, 0, 0, 0)",
         font={"color": "#e2e8f0"},
         margin={

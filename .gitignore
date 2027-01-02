@@ -120,7 +120,6 @@ ipython_config.py
 
 # pixi
 #   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
-# pixi.lock
 #   Pixi creates a virtual environment in the .pixi directory, just like venv module creates one
 #   in the .venv directory. It is recommended not to include this directory in version control.
 .pixi/*
@@ -219,11 +218,10 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Streamlit
+# Streamlit & secrets
 .streamlit/secrets.toml
-
-# Streamlit credentials - all project folders
-.streamlit/secrets.toml
-__pycache__/
+earthquake-analytics/.streamlit/secrets.toml
+**/secrets.toml
 .env
 .ipynb_checkpoints
+__pycache__/

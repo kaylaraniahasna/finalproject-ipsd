@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -13,13 +12,206 @@ from sqlalchemy.engine import URL
 st.set_page_config(
     page_title="Global Earthquake Monitoring Dashboard",
     page_icon="🌍",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-st.title("🌍 Global Earthquake Monitoring Dashboard")
-st.caption(
-    "Analisis dan Monitoring Data Gempa Bumi Global "
-    "Menggunakan USGS API"
+# ==================================================
+# 1B. MODERN RESPONSIVE UI STYLING (UI ONLY)
+# ==================================================
+
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 1.5rem;
+            padding-bottom: 2.5rem;
+            max-width: 1440px;
+        }
+
+        [data-testid="stSidebar"] {
+            border-right: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        [data-testid="stSidebar"] .block-container {
+            padding-top: 1.25rem;
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.96) 0%, rgba(30, 41, 59, 0.72) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 16px;
+            padding: 1.35rem 1.6rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #fb923c;
+            background: rgba(249, 115, 22, 0.14);
+            border: 1px solid rgba(249, 115, 22, 0.3);
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            margin-bottom: 0.65rem;
+        }
+
+        .hero-title {
+            font-size: clamp(1.45rem, 2.5vw, 2.15rem);
+            font-weight: 700;
+            line-height: 1.2;
+            color: #f8fafc;
+            margin: 0 0 0.35rem 0;
+        }
+
+        .hero-subtitle {
+            font-size: 0.95rem;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.12rem;
+            font-weight: 650;
+            color: #f1f5f9;
+            margin: 0.5rem 0 0.85rem 0;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        @media (max-width: 1024px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            .hero-card {
+                padding: 1.05rem 1.1rem;
+            }
+        }
+
+        .kpi-card {
+            background: rgba(17, 24, 39, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(249, 115, 22, 0.45);
+        }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-value {
+            font-size: clamp(1.35rem, 2vw, 1.8rem);
+            font-weight: 700;
+            color: #f8fafc;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-card.accent-alert {
+            border-left: 3px solid #ef4444;
+        }
+
+        .kpi-card.accent-warn {
+            border-left: 3px solid #f97316;
+        }
+
+        .kpi-card.accent-info {
+            border-left: 3px solid #38bdf8;
+        }
+
+        [data-testid="stPlotlyChart"] > div {
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 14px;
+            overflow: hidden;
+            background: rgba(17, 24, 39, 0.65);
+            padding: 0.25rem;
+        }
+
+        [data-testid="stDataFrame"] {
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .footer-box {
+            margin-top: 1.5rem;
+            padding: 0.9rem 1.1rem;
+            border-radius: 12px;
+            background: rgba(17, 24, 39, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            color: #94a3b8;
+            font-size: 0.84rem;
+            text-align: center;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+def style_plotly_chart(fig, height=None, show_legend=None):
+    layout_kwargs = {
+        "template": "plotly_dark",
+        "paper_bgcolor": "rgba(0, 0, 0, 0)",
+        "plot_bgcolor": "rgba(0, 0, 0, 0)",
+        "font": {"color": "#e2e8f0", "family": "Inter, system-ui, sans-serif"},
+        "title": {
+            "font": {"size": 15, "color": "#f8fafc"},
+            "x": 0.02,
+            "xanchor": "left"
+        },
+        "margin": {"l": 44, "r": 24, "t": 52, "b": 44},
+    }
+    if height is not None:
+        layout_kwargs["height"] = height
+    if show_legend is not None:
+        layout_kwargs["showlegend"] = show_legend
+    fig.update_layout(**layout_kwargs)
+    fig.update_xaxes(gridcolor="rgba(148, 163, 184, 0.12)", zeroline=False)
+    fig.update_yaxes(gridcolor="rgba(148, 163, 184, 0.12)", zeroline=False)
+    return fig
+
+
+st.markdown(
+    """
+    <div class="hero-card">
+        <div class="hero-badge">USGS Real-Time Telemetry</div>
+        <h1 class="hero-title">🌍 Global Earthquake Monitoring Dashboard</h1>
+        <p class="hero-subtitle">
+            Analisis dan Monitoring Data Gempa Bumi Global Menggunakan USGS API
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 # ==================================================
@@ -259,15 +451,19 @@ if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
 
 st.sidebar.subheader("Waktu UTC")
 
-start_time = st.sidebar.time_input(
-    "Waktu mulai",
-    value=time(0, 0)
-)
+time_col1, time_col2 = st.sidebar.columns(2)
 
-end_time = st.sidebar.time_input(
-    "Waktu akhir",
-    value=time(23, 59)
-)
+with time_col1:
+    start_time = st.time_input(
+        "Waktu mulai",
+        value=time(0, 0)
+    )
+
+with time_col2:
+    end_time = st.time_input(
+        "Waktu akhir",
+        value=time(23, 59)
+    )
 
 if start_time <= end_time:
 
@@ -528,192 +724,221 @@ if "event_type" in filtered.columns:
 # 7. KPI DASHBOARD
 # ==================================================
 
-st.subheader("📌 Ringkasan Data Gempa")
-
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Hasil Filter",
-    f"{len(filtered):,}"
+st.markdown(
+    '<div class="section-header">📌 Ringkasan Data Gempa</div>',
+    unsafe_allow_html=True
 )
 
-col2.metric(
-    "Total Database",
-    f"{int(total_database):,}"
-)
-
-col3.metric(
-    "Rata-rata Magnitudo",
-    f"{filtered['magnitude'].mean():.2f}"
-    if not filtered.empty else "0"
-)
-
-col4.metric(
-    "Magnitudo Tertinggi",
-    f"{filtered['magnitude'].max():.2f}"
-    if not filtered.empty else "0"
-)
-
-col5, col6 = st.columns(2)
+avg_mag = f"{filtered['magnitude'].mean():.2f}" if not filtered.empty else "0"
+max_mag = f"{filtered['magnitude'].max():.2f}" if not filtered.empty else "0"
 
 tsunami_total = (
     int(filtered["tsunami"].apply(is_tsunami).sum())
     if "tsunami" in filtered.columns else 0
 )
 
-col5.metric(
-    "Gempa Tsunami",
-    f"{tsunami_total:,}"
-)
-
-col6.metric(
-    "Wilayah Terdampak",
+affected_regions = (
     f"{filtered['location_region'].nunique():,}"
     if "location_region" in filtered.columns else "0"
+)
+
+st.markdown(
+    f"""
+    <div class="kpi-grid">
+        <div class="kpi-card accent-info">
+            <div class="kpi-label">Hasil Filter</div>
+            <div class="kpi-value">{len(filtered):,}</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Database</div>
+            <div class="kpi-value">{int(total_database):,}</div>
+        </div>
+        <div class="kpi-card accent-warn">
+            <div class="kpi-label">Rata-rata Magnitudo</div>
+            <div class="kpi-value">{avg_mag}</div>
+        </div>
+        <div class="kpi-card accent-alert">
+            <div class="kpi-label">Magnitudo Tertinggi</div>
+            <div class="kpi-value">{max_mag}</div>
+        </div>
+        <div class="kpi-card accent-alert">
+            <div class="kpi-label">Gempa Tsunami</div>
+            <div class="kpi-value">{tsunami_total:,}</div>
+        </div>
+        <div class="kpi-card accent-info">
+            <div class="kpi-label">Wilayah Terdampak</div>
+            <div class="kpi-value">{affected_regions}</div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 st.divider()
 
 
 # ==================================================
-# 8. DISTRIBUSI MAGNITUDO
+# 8 & 9. DISTRIBUSI MAGNITUDO & KEDALAMAN
 # ==================================================
 
-st.subheader("📊 Distribusi Magnitudo Gempa")
+dist_col1, dist_col2 = st.columns([1.35, 1], gap="medium")
 
-if not filtered.empty:
-
-    fig_magnitude = px.histogram(
-        filtered,
-        x="magnitude",
-        nbins=20,
-        title="Distribusi Magnitudo Gempa",
-        labels={
-            "magnitude": "Magnitudo",
-            "count": "Jumlah Gempa"
-        }
+with dist_col1:
+    st.markdown(
+        '<div class="section-header">📊 Distribusi Magnitudo Gempa</div>',
+        unsafe_allow_html=True
     )
 
-    st.plotly_chart(
-        fig_magnitude,
-        use_container_width=True
-    )
+    if not filtered.empty:
 
-else:
-    st.info("Tidak ada data untuk ditampilkan.")
-
-
-# ==================================================
-# 9. DISTRIBUSI KEDALAMAN
-# ==================================================
-
-st.subheader("🌊 Distribusi Kedalaman Gempa")
-
-if not filtered.empty and "depth_category" in filtered.columns:
-
-    depth_chart = (
-        filtered["depth_category"]
-        .value_counts()
-        .reset_index()
-    )
-
-    depth_chart.columns = [
-        "Kategori",
-        "Jumlah"
-    ]
-
-    fig_depth = px.pie(
-        depth_chart,
-        names="Kategori",
-        values="Jumlah",
-        title="Kategori Kedalaman Gempa",
-        hole=0.35
-    )
-
-    st.plotly_chart(
-        fig_depth,
-        use_container_width=True
-    )
-
-
-# ==================================================
-# 10. TREN GEMPA HARIAN
-# ==================================================
-
-st.subheader("📈 Tren Gempa Harian")
-
-if not filtered.empty:
-
-    daily_chart = (
-        filtered.groupby(
-            filtered["event_time"].dt.date
+        fig_magnitude = px.histogram(
+            filtered,
+            x="magnitude",
+            nbins=20,
+            title="Distribusi Magnitudo Gempa",
+            labels={
+                "magnitude": "Magnitudo",
+                "count": "Jumlah Gempa"
+            },
+            color_discrete_sequence=["#f97316"]
         )
-        .size()
-        .reset_index(name="total_events")
-    )
+        style_plotly_chart(fig_magnitude, height=360)
 
-    daily_chart.columns = [
-        "tanggal",
-        "total_events"
-    ]
-
-    fig_daily = px.line(
-        daily_chart,
-        x="tanggal",
-        y="total_events",
-        markers=True,
-        title="Jumlah Gempa per Hari"
-    )
-
-    st.plotly_chart(
-        fig_daily,
-        use_container_width=True
-    )
-
-
-# ==================================================
-# 11. TREN GEMPA PER JAM UTC
-# ==================================================
-
-st.subheader("🕒 Tren Gempa Per Jam UTC")
-
-if not filtered.empty:
-
-    hourly_chart = (
-        filtered.groupby(
-            filtered["event_time"].dt.hour
+        st.plotly_chart(
+            fig_magnitude,
+            use_container_width=True
         )
-        .size()
-        .reset_index(name="total_events")
+
+    else:
+        st.info("Tidak ada data untuk ditampilkan.")
+
+with dist_col2:
+    st.markdown(
+        '<div class="section-header">🌊 Distribusi Kedalaman Gempa</div>',
+        unsafe_allow_html=True
     )
 
-    hourly_chart.columns = [
-        "jam_utc",
-        "total_events"
-    ]
+    if not filtered.empty and "depth_category" in filtered.columns:
 
-    fig_hourly = px.bar(
-        hourly_chart,
-        x="jam_utc",
-        y="total_events",
-        title="Jumlah Gempa Berdasarkan Jam UTC",
-        labels={
-            "jam_utc": "Jam UTC",
-            "total_events": "Jumlah Gempa"
-        }
+        depth_chart = (
+            filtered["depth_category"]
+            .value_counts()
+            .reset_index()
+        )
+
+        depth_chart.columns = [
+            "Kategori",
+            "Jumlah"
+        ]
+
+        fig_depth = px.pie(
+            depth_chart,
+            names="Kategori",
+            values="Jumlah",
+            title="Kategori Kedalaman Gempa",
+            hole=0.45,
+            color_discrete_sequence=[
+                "#38bdf8", "#f97316", "#ef4444", "#a855f7", "#22c55e"
+            ]
+        )
+        style_plotly_chart(fig_depth, height=360)
+
+        st.plotly_chart(
+            fig_depth,
+            use_container_width=True
+        )
+
+
+# ==================================================
+# 10 & 11. TREN HARIAN & PER JAM UTC
+# ==================================================
+
+trend_col1, trend_col2 = st.columns(2, gap="medium")
+
+with trend_col1:
+    st.markdown(
+        '<div class="section-header">📈 Tren Gempa Harian</div>',
+        unsafe_allow_html=True
     )
 
-    st.plotly_chart(
-        fig_hourly,
-        use_container_width=True
+    if not filtered.empty:
+
+        daily_chart = (
+            filtered.groupby(
+                filtered["event_time"].dt.date
+            )
+            .size()
+            .reset_index(name="total_events")
+        )
+
+        daily_chart.columns = [
+            "tanggal",
+            "total_events"
+        ]
+
+        fig_daily = px.line(
+            daily_chart,
+            x="tanggal",
+            y="total_events",
+            markers=True,
+            title="Jumlah Gempa per Hari",
+            color_discrete_sequence=["#38bdf8"]
+        )
+        style_plotly_chart(fig_daily, height=350)
+
+        st.plotly_chart(
+            fig_daily,
+            use_container_width=True
+        )
+
+with trend_col2:
+    st.markdown(
+        '<div class="section-header">🕒 Tren Gempa Per Jam UTC</div>',
+        unsafe_allow_html=True
     )
+
+    if not filtered.empty:
+
+        hourly_chart = (
+            filtered.groupby(
+                filtered["event_time"].dt.hour
+            )
+            .size()
+            .reset_index(name="total_events")
+        )
+
+        hourly_chart.columns = [
+            "jam_utc",
+            "total_events"
+        ]
+
+        fig_hourly = px.bar(
+            hourly_chart,
+            x="jam_utc",
+            y="total_events",
+            title="Jumlah Gempa Berdasarkan Jam UTC",
+            labels={
+                "jam_utc": "Jam UTC",
+                "total_events": "Jumlah Gempa"
+            },
+            color_discrete_sequence=["#fb923c"]
+        )
+        style_plotly_chart(fig_hourly, height=350)
+
+        st.plotly_chart(
+            fig_hourly,
+            use_container_width=True
+        )
 
 
 # ==================================================
 # 12. ANALISIS WILAYAH
 # ==================================================
 
-st.subheader("🌎 10 Wilayah dengan Gempa Terbanyak")
+st.markdown(
+    '<div class="section-header">🌎 10 Wilayah dengan Gempa Terbanyak</div>',
+    unsafe_allow_html=True
+)
 
 if not filtered.empty:
 
@@ -736,8 +961,10 @@ if not filtered.empty:
         labels={
             "location_region": "Wilayah",
             "total_events": "Jumlah Gempa"
-        }
+        },
+        color_discrete_sequence=["#ef4444"]
     )
+    style_plotly_chart(fig_region, height=380)
 
     st.plotly_chart(
         fig_region,
@@ -749,7 +976,10 @@ if not filtered.empty:
 # 13. PETA EPISENTRUM INTERAKTIF
 # ==================================================
 
-st.subheader("🗺️ Peta Sebaran Gempa")
+st.markdown(
+    '<div class="section-header">🗺️ Peta Sebaran Gempa</div>',
+    unsafe_allow_html=True
+)
 
 map_data = filtered.dropna(
     subset=["latitude", "longitude"]
@@ -778,9 +1008,11 @@ if not map_data.empty:
 
     fig_map.update_layout(
         map_style="open-street-map",
+        paper_bgcolor="rgba(0, 0, 0, 0)",
+        font={"color": "#e2e8f0"},
         margin={
             "r": 0,
-            "t": 40,
+            "t": 44,
             "l": 0,
             "b": 0
         }
@@ -799,7 +1031,10 @@ else:
 # 14. DATA EXPLORER
 # ==================================================
 
-st.subheader("📋 Data Explorer")
+st.markdown(
+    '<div class="section-header">📋 Data Explorer</div>',
+    unsafe_allow_html=True
+)
 
 search = st.text_input(
     "🔎 Cari data gempa",
@@ -855,42 +1090,52 @@ st.dataframe(
 # 15. SUMMARY TABLES
 # ==================================================
 
-st.subheader("🗄️ Warehouse Summary Tables")
+st.markdown(
+    '<div class="section-header">🗄️ Warehouse Summary Tables</div>',
+    unsafe_allow_html=True
+)
 
-with st.expander("Summary Magnitude"):
-    st.dataframe(
-        magnitude,
-        use_container_width=True,
-        hide_index=True
-    )
+sum_col1, sum_col2 = st.columns(2, gap="medium")
 
-with st.expander("Summary Depth"):
-    st.dataframe(
-        depth,
-        use_container_width=True,
-        hide_index=True
-    )
+with sum_col1:
+    with st.expander("Summary Magnitude"):
+        st.dataframe(
+            magnitude,
+            use_container_width=True,
+            hide_index=True
+        )
 
-with st.expander("Summary Daily"):
-    st.dataframe(
-        daily,
-        use_container_width=True,
-        hide_index=True
-    )
+    with st.expander("Summary Daily"):
+        st.dataframe(
+            daily,
+            use_container_width=True,
+            hide_index=True
+        )
 
-with st.expander("Summary Region"):
-    st.dataframe(
-        region,
-        use_container_width=True,
-        hide_index=True
-    )
+with sum_col2:
+    with st.expander("Summary Depth"):
+        st.dataframe(
+            depth,
+            use_container_width=True,
+            hide_index=True
+        )
+
+    with st.expander("Summary Region"):
+        st.dataframe(
+            region,
+            use_container_width=True,
+            hide_index=True
+        )
 
 
 # ==================================================
 # 16. PIPELINE AUDIT
 # ==================================================
 
-st.subheader("⚙️ Riwayat Pipeline")
+st.markdown(
+    '<div class="section-header">⚙️ Riwayat Pipeline</div>',
+    unsafe_allow_html=True
+)
 
 st.dataframe(
     audit,
@@ -903,11 +1148,14 @@ st.dataframe(
 # 17. FOOTER
 # ==================================================
 
-st.divider()
-
-st.caption(
-    "Global Earthquake Monitoring Dashboard | "
-    "Final Project IPSD | "
-    "Data Source: USGS API | "
-    "Warehouse: Supabase PostgreSQL"
+st.markdown(
+    """
+    <div class="footer-box">
+        Global Earthquake Monitoring Dashboard &nbsp;|&nbsp;
+        Final Project IPSD &nbsp;|&nbsp;
+        Data Source: USGS API &nbsp;|&nbsp;
+        Warehouse: Supabase PostgreSQL
+    </div>
+    """,
+    unsafe_allow_html=True
 )

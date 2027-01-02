@@ -1271,11 +1271,6 @@ with sum_col2:
             hide_index=True
         )
 
-
-# ==================================================
-# 16. PIPELINE AUDIT
-# ==================================================
-
 st.markdown(
     '<div class="section-header">⚙️ Riwayat Pipeline</div>',
     unsafe_allow_html=True
@@ -1286,11 +1281,6 @@ st.dataframe(
     use_container_width=True,
     hide_index=True
 )
-
-
-# ==================================================
-# 17. FOOTER
-# ==================================================
 
 st.markdown(
     """

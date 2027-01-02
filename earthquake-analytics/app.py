@@ -347,9 +347,9 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
 @st.cache_resource
 def get_engine():
-
     db = st.secrets["database"]
 
     connection_url = URL.create(
@@ -373,79 +373,58 @@ def get_engine():
 
     return engine
 
+
 @st.cache_data(ttl=60)
 def load_data():
-
     engine = get_engine()
 
     queries = {
         "earthquake": """
             SELECT *
-            FROM earthquake_fact
+            FROM public.earthquake_fact
             ORDER BY event_time DESC
         """,
-
         "magnitude": """
-            SELECT * FROM summary_magnitude
+            SELECT *
+            FROM public.summary_magnitude
         """,
-
         "depth": """
-            SELECT * FROM summary_depth
+            SELECT *
+            FROM public.summary_depth
         """,
-
         "daily": """
             SELECT *
-            FROM summary_daily
+            FROM public.summary_daily
             ORDER BY event_date_utc
         """,
-
         "region": """
             SELECT *
-            FROM summary_region
-            ORDER BY event_count DESC
+            FROM public.summary_region
         """,
-
         "audit": """
             SELECT *
-            FROM pipeline_audit
+            FROM public.pipeline_audit
             ORDER BY window_start_utc DESC
         """,
-
         "total": """
             SELECT COUNT(*) AS total
-            FROM earthquake_fact
+            FROM public.earthquake_fact
         """
     }
 
     with engine.connect() as conn:
+        earthquake = pd.read_sql_query(text(queries["earthquake"]), conn)
+        magnitude = pd.read_sql_query(text(queries["magnitude"]), conn)
+        depth = pd.read_sql_query(text(queries["depth"]), conn)
+        daily = pd.read_sql_query(text(queries["daily"]), conn)
+        region = pd.read_sql_query(text(queries["region"]), conn)
+        audit = pd.read_sql_query(text(queries["audit"]), conn)
+        total_database = pd.read_sql_query(text(queries["total"]), conn).iloc[0]["total"]
 
-        earthquake = pd.read_sql_query(
-            text(queries["earthquake"]), conn
-        )
-
-        magnitude = pd.read_sql_query(
-            text(queries["magnitude"]), conn
-        )
-
-        depth = pd.read_sql_query(
-            text(queries["depth"]), conn
-        )
-
-        daily = pd.read_sql_query(
-            text(queries["daily"]), conn
-        )
-
-        region = pd.read_sql_query(
-            text(queries["region"]), conn
-        )
-
-        audit = pd.read_sql_query(
-            text(queries["audit"]), conn
-        )
-
-        total_database = pd.read_sql_query(
-            text(queries["total"]), conn
-        ).iloc[0]["total"]
+    for col in ("event_count", "total_events", "count"):
+        if not region.empty and col in region.columns:
+            region = region.sort_values(col, ascending=False).reset_index(drop=True)
+            break
 
     return (
         earthquake,
@@ -459,7 +438,6 @@ def load_data():
 
 
 try:
-
     (
         earthquake,
         magnitude,
@@ -469,17 +447,13 @@ try:
         audit,
         total_database
     ) = load_data()
-
 except Exception as e:
-
     st.error(
         "Koneksi ke Supabase gagal. "
         "Periksa konfigurasi Secrets dan database."
     )
-
     with st.expander("Detail error"):
         st.exception(e)
-
     st.stop()
 
 
@@ -487,32 +461,26 @@ if earthquake.empty:
     st.warning("Belum terdapat data gempa di database.")
     st.stop()
 
+
 earthquake["event_time"] = pd.to_datetime(
     earthquake["event_time"],
     utc=True,
     errors="coerce"
 )
-
 earthquake["magnitude"] = pd.to_numeric(
     earthquake["magnitude"],
     errors="coerce"
 )
-
 earthquake["depth"] = pd.to_numeric(
     earthquake["depth"],
     errors="coerce"
 )
-
-earthquake = earthquake.dropna(
-    subset=["event_time"]
-).copy()
+earthquake = earthquake.dropna(subset=["event_time"]).copy()
 
 
 def get_options(data, column):
-
     if column not in data.columns:
         return []
-
     return sorted(
         data[column]
         .dropna()
@@ -523,22 +491,17 @@ def get_options(data, column):
 
 
 def is_tsunami(value):
-
     if pd.isna(value):
         return False
-
     return str(value).strip().lower() in [
         "true", "1", "yes", "ya", "tsunami"
     ]
 
-st.sidebar.header("🎛️ Filter Dashboard")
 
-st.sidebar.caption(
-    "Gunakan filter untuk menganalisis data gempa."
-)
+st.sidebar.header("🎛️ Filter Dashboard")
+st.sidebar.caption("Gunakan filter untuk menganalisis data gempa.")
 
 # FILTER TANGGAL UTC
-
 min_date = earthquake["event_time"].min().date()
 max_date = earthquake["event_time"].max().date()
 
@@ -552,261 +515,168 @@ date_range = st.sidebar.date_input(
 filtered = earthquake.copy()
 
 if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
-
     start_date, end_date = date_range
-
     filtered = filtered[
         (filtered["event_time"].dt.date >= start_date) &
         (filtered["event_time"].dt.date <= end_date)
     ].copy()
 
-
 # FILTER JAM UTC
-
 st.sidebar.subheader("Waktu UTC")
-
 time_col1, time_col2 = st.sidebar.columns(2)
 
 with time_col1:
-    start_time = st.time_input(
-        "Waktu mulai",
-        value=time(0, 0)
-    )
+    start_time = st.time_input("Waktu mulai", value=time(0, 0))
 
 with time_col2:
-    end_time = st.time_input(
-        "Waktu akhir",
-        value=time(23, 59)
-    )
+    end_time = st.time_input("Waktu akhir", value=time(23, 59))
 
 if start_time <= end_time:
-
     event_clock = filtered["event_time"].dt.time
-
     filtered = filtered[
         (event_clock >= start_time) &
         (event_clock <= end_time)
     ].copy()
-
 else:
-    st.sidebar.warning(
-        "Waktu mulai tidak boleh melebihi waktu akhir."
-    )
+    st.sidebar.warning("Waktu mulai tidak boleh melebihi waktu akhir.")
 
+# FILTER NEGARA
 st.sidebar.subheader("🌎 Negara")
-
 countries = get_options(filtered, "country")
 
 if countries:
-
     selected_countries = st.sidebar.multiselect(
         "Pilih negara",
         countries,
         default=countries
     )
-
     if selected_countries:
-        filtered = filtered[
-            filtered["country"].astype(str).isin(
-                selected_countries
-            )
-        ].copy()
+        filtered = filtered[filtered["country"].astype(str).isin(selected_countries)].copy()
     else:
         filtered = filtered.iloc[0:0]
 
+# FILTER WILAYAH
 st.sidebar.subheader("📍 Wilayah")
-
 regions = get_options(filtered, "location_region")
 
 if regions:
-
     selected_regions = st.sidebar.multiselect(
         "Pilih wilayah",
         regions,
         default=regions
     )
-
     if selected_regions:
-        filtered = filtered[
-            filtered["location_region"].astype(str).isin(
-                selected_regions
-            )
-        ].copy()
+        filtered = filtered[filtered["location_region"].astype(str).isin(selected_regions)].copy()
     else:
         filtered = filtered.iloc[0:0]
 
-
+# FILTER MAGNITUDO NUMERIK
 st.sidebar.subheader("📊 Magnitudo")
-
 mag_data = filtered["magnitude"].dropna()
 
 if not mag_data.empty:
-
     mag_min = float(mag_data.min())
     mag_max = float(mag_data.max())
-
     if mag_min < mag_max:
-
         mag_range = st.sidebar.slider(
             "Rentang magnitudo",
             min_value=mag_min,
             max_value=mag_max,
             value=(mag_min, mag_max)
         )
-
         filtered = filtered[
-            filtered["magnitude"].between(
-                mag_range[0],
-                mag_range[1]
-            )
+            filtered["magnitude"].between(mag_range[0], mag_range[1])
         ].copy()
 
-mag_categories = get_options(
-    filtered,
-    "magnitude_category"
-)
+mag_categories = get_options(filtered, "magnitude_category")
 
 if mag_categories:
-
     selected_mag = st.sidebar.multiselect(
         "Kategori magnitudo",
         mag_categories,
         default=mag_categories
     )
-
     if selected_mag:
-        filtered = filtered[
-            filtered["magnitude_category"].astype(str).isin(
-                selected_mag
-            )
-        ].copy()
+        filtered = filtered[filtered["magnitude_category"].astype(str).isin(selected_mag)].copy()
     else:
         filtered = filtered.iloc[0:0]
 
-
+# FILTER KEDALAMAN NUMERIK
 st.sidebar.subheader("🌊 Kedalaman")
-
 depth_data = filtered["depth"].dropna()
 
 if not depth_data.empty:
-
     depth_min = float(depth_data.min())
     depth_max = float(depth_data.max())
-
     if depth_min < depth_max:
-
         depth_range = st.sidebar.slider(
             "Rentang kedalaman (km)",
             min_value=depth_min,
             max_value=depth_max,
             value=(depth_min, depth_max)
         )
-
         filtered = filtered[
-            filtered["depth"].between(
-                depth_range[0],
-                depth_range[1]
-            )
+            filtered["depth"].between(depth_range[0], depth_range[1])
         ].copy()
 
-depth_categories = get_options(
-    filtered,
-    "depth_category"
-)
+depth_categories = get_options(filtered, "depth_category")
 
 if depth_categories:
-
     selected_depth = st.sidebar.multiselect(
         "Kategori kedalaman",
         depth_categories,
         default=depth_categories
     )
-
     if selected_depth:
-        filtered = filtered[
-            filtered["depth_category"].astype(str).isin(
-                selected_depth
-            )
-        ].copy()
+        filtered = filtered[filtered["depth_category"].astype(str).isin(selected_depth)].copy()
     else:
         filtered = filtered.iloc[0:0]
 
-
+# FILTER RISIKO DOMAIN
 st.sidebar.subheader("⚠️ Filter Risiko Domain")
 
 if "tsunami" in filtered.columns:
-
     tsunami_options = st.sidebar.multiselect(
         "Status tsunami",
         ["Tsunami", "Bukan Tsunami"],
         default=["Tsunami", "Bukan Tsunami"]
     )
-
     tsunami_mask = filtered["tsunami"].apply(is_tsunami)
-
-    selected_mask = pd.Series(
-        False,
-        index=filtered.index
-    )
-
+    selected_mask = pd.Series(False, index=filtered.index)
     if "Tsunami" in tsunami_options:
         selected_mask |= tsunami_mask
-
     if "Bukan Tsunami" in tsunami_options:
         selected_mask |= ~tsunami_mask
-
     filtered = filtered[selected_mask].copy()
 
 if "alert" in filtered.columns:
-
-    alert_options = get_options(
-        filtered,
-        "alert"
-    )
-
+    alert_options = get_options(filtered, "alert")
     if alert_options:
-
         selected_alert = st.sidebar.multiselect(
             "Level alert",
             alert_options,
             default=alert_options
         )
-
         if selected_alert:
-            filtered = filtered[
-                filtered["alert"].astype(str).isin(
-                    selected_alert
-                )
-            ].copy()
+            filtered = filtered[filtered["alert"].astype(str).isin(selected_alert)].copy()
         else:
             filtered = filtered.iloc[0:0]
 
-
 if "event_type" in filtered.columns:
-
-    event_options = get_options(
-        filtered,
-        "event_type"
-    )
-
+    event_options = get_options(filtered, "event_type")
     if event_options:
-
         selected_event = st.sidebar.multiselect(
             "Tipe event",
             event_options,
             default=event_options
         )
-
         if selected_event:
-            filtered = filtered[
-                filtered["event_type"].astype(str).isin(
-                    selected_event
-                )
-            ].copy()
+            filtered = filtered[filtered["event_type"].astype(str).isin(selected_event)].copy()
         else:
             filtered = filtered.iloc[0:0]
 
 
+# KPI DASHBOARD
 st.markdown(
     '<div class="section-header">📌 Ringkasan Data Gempa</div>',
     unsafe_allow_html=True
@@ -814,12 +684,10 @@ st.markdown(
 
 avg_mag = f"{filtered['magnitude'].mean():.2f}" if not filtered.empty else "0"
 max_mag = f"{filtered['magnitude'].max():.2f}" if not filtered.empty else "0"
-
 tsunami_total = (
     int(filtered["tsunami"].apply(is_tsunami).sum())
     if "tsunami" in filtered.columns else 0
 )
-
 affected_regions = (
     f"{filtered['location_region'].nunique():,}"
     if "location_region" in filtered.columns else "0"
@@ -857,6 +725,8 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+
+# DISTRIBUSI MAGNITUDO & KEDALAMAN
 dist_col1, dist_col2 = st.columns([1.35, 1], gap="medium")
 
 with dist_col1:
@@ -864,27 +734,17 @@ with dist_col1:
         '<div class="section-header">📊 Distribusi Magnitudo Gempa</div>',
         unsafe_allow_html=True
     )
-
     if not filtered.empty:
-
         fig_magnitude = px.histogram(
             filtered,
             x="magnitude",
             nbins=20,
             title="Distribusi Magnitudo Gempa",
-            labels={
-                "magnitude": "Magnitudo",
-                "count": "Jumlah Gempa"
-            },
+            labels={"magnitude": "Magnitudo", "count": "Jumlah Gempa"},
             color_discrete_sequence=["#fb923c"]
         )
         style_plotly_chart(fig_magnitude, height=360)
-
-        st.plotly_chart(
-            fig_magnitude,
-            use_container_width=True
-        )
-
+        st.plotly_chart(fig_magnitude, use_container_width=True)
     else:
         st.info("Tidak ada data untuk ditampilkan.")
 
@@ -893,37 +753,22 @@ with dist_col2:
         '<div class="section-header">🌊 Distribusi Kedalaman Gempa</div>',
         unsafe_allow_html=True
     )
-
     if not filtered.empty and "depth_category" in filtered.columns:
-
-        depth_chart = (
-            filtered["depth_category"]
-            .value_counts()
-            .reset_index()
-        )
-
-        depth_chart.columns = [
-            "Kategori",
-            "Jumlah"
-        ]
-
+        depth_chart = filtered["depth_category"].value_counts().reset_index()
+        depth_chart.columns = ["Kategori", "Jumlah"]
         fig_depth = px.pie(
             depth_chart,
             names="Kategori",
             values="Jumlah",
             title="Kategori Kedalaman Gempa",
             hole=0.52,
-            color_discrete_sequence=[
-                "#38bdf8", "#fb923c", "#f43f5e", "#818cf8", "#34d399"
-            ]
+            color_discrete_sequence=["#38bdf8", "#fb923c", "#f43f5e", "#818cf8", "#34d399"]
         )
         style_plotly_chart(fig_depth, height=360)
+        st.plotly_chart(fig_depth, use_container_width=True)
 
-        st.plotly_chart(
-            fig_depth,
-            use_container_width=True
-        )
 
+# TREN HARIAN & PER JAM UTC
 trend_col1, trend_col2 = st.columns(2, gap="medium")
 
 with trend_col1:
@@ -931,22 +776,13 @@ with trend_col1:
         '<div class="section-header">📈 Tren Gempa Harian</div>',
         unsafe_allow_html=True
     )
-
     if not filtered.empty:
-
         daily_chart = (
-            filtered.groupby(
-                filtered["event_time"].dt.date
-            )
+            filtered.groupby(filtered["event_time"].dt.date)
             .size()
             .reset_index(name="total_events")
         )
-
-        daily_chart.columns = [
-            "tanggal",
-            "total_events"
-        ]
-
+        daily_chart.columns = ["tanggal", "total_events"]
         fig_daily = px.area(
             daily_chart,
             x="tanggal",
@@ -960,100 +796,69 @@ with trend_col1:
             line={"width": 2.4}
         )
         style_plotly_chart(fig_daily, height=350)
-
-        st.plotly_chart(
-            fig_daily,
-            use_container_width=True
-        )
+        st.plotly_chart(fig_daily, use_container_width=True)
 
 with trend_col2:
     st.markdown(
         '<div class="section-header">🕒 Tren Gempa Per Jam UTC</div>',
         unsafe_allow_html=True
     )
-
     if not filtered.empty:
-
         hourly_chart = (
-            filtered.groupby(
-                filtered["event_time"].dt.hour
-            )
+            filtered.groupby(filtered["event_time"].dt.hour)
             .size()
             .reset_index(name="total_events")
         )
-
-        hourly_chart.columns = [
-            "jam_utc",
-            "total_events"
-        ]
-
+        hourly_chart.columns = ["jam_utc", "total_events"]
         fig_hourly = px.bar(
             hourly_chart,
             x="jam_utc",
             y="total_events",
             title="Jumlah Gempa Berdasarkan Jam UTC",
-            labels={
-                "jam_utc": "Jam UTC",
-                "total_events": "Jumlah Gempa"
-            },
+            labels={"jam_utc": "Jam UTC", "total_events": "Jumlah Gempa"},
             color_discrete_sequence=["#f59e0b"]
         )
         style_plotly_chart(fig_hourly, height=350)
+        st.plotly_chart(fig_hourly, use_container_width=True)
 
-        st.plotly_chart(
-            fig_hourly,
-            use_container_width=True
-        )
 
+# ANALISIS WILAYAH
 st.markdown(
     '<div class="section-header">🌎 10 Wilayah dengan Gempa Terbanyak</div>',
     unsafe_allow_html=True
 )
 
-if not filtered.empty:
-
+if not filtered.empty and "location_region" in filtered.columns:
     region_chart = (
         filtered.groupby("location_region")
         .size()
         .reset_index(name="total_events")
-        .sort_values(
-            "total_events",
-            ascending=False
-        )
+        .sort_values("total_events", ascending=False)
         .head(10)
     )
-
     fig_region = px.bar(
         region_chart,
         x="location_region",
         y="total_events",
         title="Jumlah Gempa Berdasarkan Wilayah",
-        labels={
-            "location_region": "Wilayah",
-            "total_events": "Jumlah Gempa"
-        },
+        labels={"location_region": "Wilayah", "total_events": "Jumlah Gempa"},
         color="total_events",
         color_continuous_scale=["#fb923c", "#f43f5e"]
     )
     style_plotly_chart(fig_region, height=380, show_legend=False)
     fig_region.update_coloraxes(showscale=False)
+    st.plotly_chart(fig_region, use_container_width=True)
 
-    st.plotly_chart(
-        fig_region,
-        use_container_width=True
-    )
 
+# PETA EPISENTRUM
 st.markdown(
     '<div class="section-header">🗺️ Peta Sebaran Gempa</div>',
     unsafe_allow_html=True
 )
 
-map_data = filtered.dropna(
-    subset=["latitude", "longitude"]
-).copy()
+map_data = filtered.dropna(subset=["latitude", "longitude"]).copy()
 
 if not map_data.empty:
-
     fig_map = px.scatter_map(
         map_data,
         lat="latitude",
@@ -1072,27 +877,18 @@ if not map_data.empty:
         color_continuous_scale="YlOrRd",
         title="Peta Episentrum Gempa Bumi"
     )
-
     fig_map.update_layout(
         map_style="carto-darkmatter",
         paper_bgcolor="rgba(0, 0, 0, 0)",
         font={"color": "#e2e8f0"},
-        margin={
-            "r": 0,
-            "t": 44,
-            "l": 0,
-            "b": 0
-        }
+        margin={"r": 0, "t": 44, "l": 0, "b": 0}
     )
-
-    st.plotly_chart(
-        fig_map,
-        use_container_width=True
-    )
-
+    st.plotly_chart(fig_map, use_container_width=True)
 else:
     st.info("Tidak terdapat koordinat gempa.")
 
+
+# DATA EXPLORER
 st.markdown(
     '<div class="section-header">📋 Data Explorer</div>',
     unsafe_allow_html=True
@@ -1106,47 +902,20 @@ search = st.text_input(
 search_data = filtered.copy()
 
 if search:
-
     searchable_columns = [
-        col for col in [
-            "id",
-            "place",
-            "country",
-            "location_region"
-        ]
+        col for col in ["id", "place", "country", "location_region"]
         if col in search_data.columns
     ]
-
-    mask = pd.Series(
-        False,
-        index=search_data.index
-    )
-
+    mask = pd.Series(False, index=search_data.index)
     for column in searchable_columns:
-
-        mask |= (
-            search_data[column]
-            .astype(str)
-            .str.contains(
-                search,
-                case=False,
-                na=False
-            )
-        )
-
+        mask |= search_data[column].astype(str).str.contains(search, case=False, na=False)
     search_data = search_data[mask]
 
+st.caption(f"Jumlah data ditemukan: {len(search_data):,}")
+st.dataframe(search_data, use_container_width=True, hide_index=True)
 
-st.caption(
-    f"Jumlah data ditemukan: {len(search_data):,}"
-)
 
-st.dataframe(
-    search_data,
-    use_container_width=True,
-    hide_index=True
-)
-
+# SUMMARY TABLES
 st.markdown(
     '<div class="section-header">🗄️ Warehouse Summary Tables</div>',
     unsafe_allow_html=True
@@ -1156,45 +925,26 @@ sum_col1, sum_col2 = st.columns(2, gap="medium")
 
 with sum_col1:
     with st.expander("Summary Magnitude"):
-        st.dataframe(
-            magnitude,
-            use_container_width=True,
-            hide_index=True
-        )
-
+        st.dataframe(magnitude, use_container_width=True, hide_index=True)
     with st.expander("Summary Daily"):
-        st.dataframe(
-            daily,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(daily, use_container_width=True, hide_index=True)
 
 with sum_col2:
     with st.expander("Summary Depth"):
-        st.dataframe(
-            depth,
-            use_container_width=True,
-            hide_index=True
-        )
-
+        st.dataframe(depth, use_container_width=True, hide_index=True)
     with st.expander("Summary Region"):
-        st.dataframe(
-            region,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(region, use_container_width=True, hide_index=True)
 
+
+# PIPELINE AUDIT
 st.markdown(
     '<div class="section-header">⚙️ Riwayat Pipeline</div>',
     unsafe_allow_html=True
 )
+st.dataframe(audit, use_container_width=True, hide_index=True)
 
-st.dataframe(
-    audit,
-    use_container_width=True,
-    hide_index=True
-)
 
+# FOOTER
 st.markdown(
     """
     <div class="footer-box">

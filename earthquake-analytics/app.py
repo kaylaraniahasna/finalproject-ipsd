@@ -278,7 +278,7 @@ def load_data():
         "region": """
             SELECT *
             FROM summary_region
-            ORDER BY total_events DESC
+            ORDER BY event_count DESC
         """,
 
         "audit": """

@@ -5,9 +5,6 @@ from datetime import time
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
 
-# ==================================================
-# 1. KONFIGURASI HALAMAN
-# ==================================================
 
 st.set_page_config(
     page_title="Global Earthquake Monitoring Dashboard",
@@ -15,10 +12,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
-# ==================================================
-# 1B. REFINED OBSERVATORY UI STYLING (UI ONLY)
-# ==================================================
 
 st.markdown(
     """
@@ -354,10 +347,6 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# ==================================================
-# 2. KONEKSI SUPABASE POSTGRESQL
-# ==================================================
-
 @st.cache_resource
 def get_engine():
 
@@ -383,11 +372,6 @@ def get_engine():
     )
 
     return engine
-
-
-# ==================================================
-# 3. MENGAMBIL DATA WAREHOUSE
-# ==================================================
 
 @st.cache_data(ttl=60)
 def load_data():
@@ -503,11 +487,6 @@ if earthquake.empty:
     st.warning("Belum terdapat data gempa di database.")
     st.stop()
 
-
-# ==================================================
-# 4. PERSIAPAN DATA
-# ==================================================
-
 earthquake["event_time"] = pd.to_datetime(
     earthquake["event_time"],
     utc=True,
@@ -551,11 +530,6 @@ def is_tsunami(value):
     return str(value).strip().lower() in [
         "true", "1", "yes", "ya", "tsunami"
     ]
-
-
-# ==================================================
-# 5. FILTER DASHBOARD
-# ==================================================
 
 st.sidebar.header("🎛️ Filter Dashboard")
 
@@ -619,9 +593,6 @@ else:
         "Waktu mulai tidak boleh melebihi waktu akhir."
     )
 
-
-# FILTER NEGARA
-
 st.sidebar.subheader("🌎 Negara")
 
 countries = get_options(filtered, "country")
@@ -642,9 +613,6 @@ if countries:
         ].copy()
     else:
         filtered = filtered.iloc[0:0]
-
-
-# FILTER WILAYAH
 
 st.sidebar.subheader("📍 Wilayah")
 
@@ -667,8 +635,6 @@ if regions:
     else:
         filtered = filtered.iloc[0:0]
 
-
-# FILTER MAGNITUDO NUMERIK
 
 st.sidebar.subheader("📊 Magnitudo")
 
@@ -695,9 +661,6 @@ if not mag_data.empty:
             )
         ].copy()
 
-
-# FILTER KATEGORI MAGNITUDO
-
 mag_categories = get_options(
     filtered,
     "magnitude_category"
@@ -720,8 +683,6 @@ if mag_categories:
     else:
         filtered = filtered.iloc[0:0]
 
-
-# FILTER KEDALAMAN NUMERIK
 
 st.sidebar.subheader("🌊 Kedalaman")
 
@@ -748,9 +709,6 @@ if not depth_data.empty:
             )
         ].copy()
 
-
-# FILTER KATEGORI KEDALAMAN
-
 depth_categories = get_options(
     filtered,
     "depth_category"
@@ -774,13 +732,7 @@ if depth_categories:
         filtered = filtered.iloc[0:0]
 
 
-# ==================================================
-# 6. FILTER RISIKO DOMAIN
-# ==================================================
-
 st.sidebar.subheader("⚠️ Filter Risiko Domain")
-
-# TSUNAMI
 
 if "tsunami" in filtered.columns:
 
@@ -804,9 +756,6 @@ if "tsunami" in filtered.columns:
         selected_mask |= ~tsunami_mask
 
     filtered = filtered[selected_mask].copy()
-
-
-# ALERT
 
 if "alert" in filtered.columns:
 
@@ -833,8 +782,6 @@ if "alert" in filtered.columns:
             filtered = filtered.iloc[0:0]
 
 
-# EVENT TYPE
-
 if "event_type" in filtered.columns:
 
     event_options = get_options(
@@ -859,10 +806,6 @@ if "event_type" in filtered.columns:
         else:
             filtered = filtered.iloc[0:0]
 
-
-# ==================================================
-# 7. KPI DASHBOARD
-# ==================================================
 
 st.markdown(
     '<div class="section-header">📌 Ringkasan Data Gempa</div>',
@@ -913,11 +856,6 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
-
-# ==================================================
-# 8 & 9. DISTRIBUSI MAGNITUDO & KEDALAMAN
-# ==================================================
 
 dist_col1, dist_col2 = st.columns([1.35, 1], gap="medium")
 
@@ -985,11 +923,6 @@ with dist_col2:
             fig_depth,
             use_container_width=True
         )
-
-
-# ==================================================
-# 10 & 11. TREN HARIAN & PER JAM UTC
-# ==================================================
 
 trend_col1, trend_col2 = st.columns(2, gap="medium")
 
@@ -1072,11 +1005,6 @@ with trend_col2:
             use_container_width=True
         )
 
-
-# ==================================================
-# 12. ANALISIS WILAYAH
-# ==================================================
-
 st.markdown(
     '<div class="section-header">🌎 10 Wilayah dengan Gempa Terbanyak</div>',
     unsafe_allow_html=True
@@ -1114,11 +1042,6 @@ if not filtered.empty:
         fig_region,
         use_container_width=True
     )
-
-
-# ==================================================
-# 13. PETA EPISENTRUM INTERAKTIF
-# ==================================================
 
 st.markdown(
     '<div class="section-header">🗺️ Peta Sebaran Gempa</div>',

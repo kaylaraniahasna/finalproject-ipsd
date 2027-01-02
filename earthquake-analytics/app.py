@@ -1170,11 +1170,6 @@ if not map_data.empty:
 else:
     st.info("Tidak terdapat koordinat gempa.")
 
-
-# ==================================================
-# 14. DATA EXPLORER
-# ==================================================
-
 st.markdown(
     '<div class="section-header">📋 Data Explorer</div>',
     unsafe_allow_html=True
@@ -1228,11 +1223,6 @@ st.dataframe(
     use_container_width=True,
     hide_index=True
 )
-
-
-# ==================================================
-# 15. SUMMARY TABLES
-# ==================================================
 
 st.markdown(
     '<div class="section-header">🗄️ Warehouse Summary Tables</div>',
